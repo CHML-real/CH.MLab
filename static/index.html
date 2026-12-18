@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CH.MLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%235B8CFF%22/%3E%3Cpath d=%22M8 6l10 6-10 6z%22 fill=%22%230E0F12%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="#0E0F12"/></svg></span>CH.MLab</div>
+  <label class="sr" for="project">Project</label>
+  <select id="project"></select>
+  <button id="newProject" class="ghost">+ Project</button>
+  <div class="grow"></div>
+  <button id="statusPill" class="pill" title="ComfyUI status"><span class="dot"></span><span id="statusText">Connecting…</span></button>
+</header>
+
+<div class="layout">
+  <!-- LIBRARY -->
+  <aside class="panel library" id="library" aria-label="Library">
+    <div class="row between"><h2>Library</h2>
+      <label class="btn small">+ Upload<input id="uploadInput" type="file" multiple hidden accept="image/*,video/*,audio/*"></label></div>
+    <label class="field">Search<input id="search" type="search" placeholder="Name or prompt…"></label>
+    <div class="pills" id="kindFilter">
+      <button data-k="" class="on">All</button><button data-k="video">Video</button><button data-k="image">Image</button><button data-k="audio">Audio</button><button data-k="subjects">Subjects</button>
+    </div>
+    <label class="check"><input type="checkbox" id="allProjects"> All projects</label>
+    <div class="grid" id="assetGrid"></div>
+    <p class="hint">Drag a card into the prompt box, or hover it for quick actions. Drop files here to upload.</p>
+  </aside>
+
+  <!-- CENTRE -->
+  <main class="centre">
+    <section class="preview" aria-label="Preview">
+      <div class="stage" id="stage"><div class="empty">Select a clip or image</div></div>
+      <div class="previewBar" id="previewBar" hidden>
+        <div class="pinfo"><b id="pName"></b><span id="pMeta"></span></div>
+        <div class="actions" id="pActions"></div>
+        <div class="lineage" id="pLineage"></div>
+      </div>
+    </section>
+
+    <section class="composer" aria-label="Create">
+      <div class="row between wrap">
+        <div class="tabs" role="tablist" id="modeTabs">
+          <button role="tab" data-m="ref">Reference</button>
+          <button role="tab" data-m="frames">First / last frame</button>
+          <button role="tab" data-m="text">Text only</button>
+        </div>
+        <div class="row"><label class="check"><input type="checkbox" id="autoFormat" checked> Auto-format prompt for H3</label>
+        <button id="seqOpen" class="ghost small" title="Plan several shots and render them one after another">Long video…</button></div>
+      </div>
+      <div class="joinBox" id="joinBox" hidden></div>
+
+      <div id="framesBox" class="slots">
+        <div class="slot" data-slot="first_frame"><span>First frame</span><em>Drop an image, or use Continue on a clip</em></div>
+        <div class="slot" data-slot="last_frame"><span>Last frame <i>(optional)</i></span><em>Drop an image</em></div>
+      </div>
+      <div id="refsBox" class="chips"></div>
+
+      <div class="promptWrap">
+        <label class="field" for="prompt">Prompt — type @ to reference</label>
+        <textarea id="prompt" rows="3" placeholder="@Image1 turns to camera and smiles, warm morning light…"></textarea>
+        <div class="atMenu" id="atMenu" hidden></div>
+      </div>
+
+      <div class="settings">
+        <label>Quality<select id="tier"><option value="draft">Draft · 0.4 MP</option><option value="12gb">12 GB · 0.6 MP</option><option value="standard" selected>Standard · 768p</option><option value="fhd">FHD · 1080p</option><option value="custom">Custom</option></select></label>
+        <label>Ratio<select id="ratio"></select></label>
+        <button id="swap" class="ghost" title="Swap landscape / portrait" aria-label="Swap orientation">⇄</button>
+        <span class="size" id="sizeLabel">1344×768</span>
+        <span id="customSize" hidden><input id="cw" type="number" step="32" min="256" aria-label="Width"> × <input id="ch" type="number" step="32" min="256" aria-label="Height"></span>
+        <label>Length<select id="length"></select></label>
+        <label class="check"><input type="checkbox" id="audio" checked> Audio</label>
+        <label>Takes<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <button id="advToggle" class="ghost">Advanced ▾</button>
+        <div class="grow"></div>
+        <span id="fastLine" class="fast"></span>
+        <button id="generate" class="primary">Generate</button>
+      </div>
+      <div class="advice" id="advice"></div>
+
+      <div class="advanced" id="advanced" hidden>
+        <fieldset><legend>Models</legend>
+          <label>Diffusion model<select id="mUnet"></select></label>
+          <label>Text encoder<select id="mClip"></select></label>
+          <label>Video VAE<select id="mVaeV"></select></label>
+          <label>Audio VAE<select id="mVaeA"></select></label>
+          <div id="loraRows"></div>
+          <button id="addLora" class="ghost small">+ LoRA</button>
+        </fieldset>
+        <fieldset><legend>Sampling</legend>
+          <label>Steps<input id="steps" type="number" min="1" max="60" value="4"></label>
+          <label>Sampler<select id="sampler"></select></label>
+          <label>Scheduler<select id="scheduler"></select></label>
+          <label>Seed<input id="seed" type="number" value="-1" title="-1 = random"></label>
+          <label>Shift video<input id="shiftV" type="number" step="0.5" value="6" title="6 for 768p, 12 for 1080p (set by size until you edit it)"></label>
+          <label>Shift audio<input id="shiftA" type="number" step="0.5" value="3"></label>
+          <label>Ref image size<select id="refSize"><option>match</option></select></label>
+        </fieldset>
+        <fieldset><legend>Low-VRAM</legend>
+          <label class="check"><input type="checkbox" id="lvOn" checked> Low VRAM attention</label>
+          <label>Head chunks<input id="lvChunks" type="number" min="1" max="16" value="4"></label>
+          <label class="check"><input type="checkbox" id="cfOn" checked> Chunk feed-forward</label>
+          <label>Chunks<input id="cfChunks" type="number" min="1" max="16" value="2"></label>
+          <label>Seq threshold<input id="cfSeq" type="number" step="512" value="4096"></label>
+          <p class="hint" id="lvNote"></p>
+          <label class="check"><input type="checkbox" id="spOn" checked> Sparse attention (≈3× faster)</label>
+          <label>Method<select id="spMethod"><option>sla</option></select></label>
+          <label>Keep %<input id="spKeep" type="number" min="1" max="100" step="1" value="10"></label>
+          <label>Start<input id="spStart" type="number" min="0" max="1" step="0.05" value="0.2"></label>
+        </fieldset>
+        <div class="row"><button id="showGraph" class="ghost small">Download ComfyUI JSON</button><span class="hint" id="advNote"></span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- HISTORY -->
+  <aside class="panel history" aria-label="History">
+    <h2>History</h2>
+    <div id="seqList"></div>
+    <div id="jobList"></div>
+  </aside>
+</div>
+
+<!-- TIMELINE -->
+<section class="timeline" aria-label="Timeline">
+  <div class="row wrap">
+    <h2>Timeline</h2><span class="hint" id="tlInfo"></span>
+    <div class="grow"></div>
+    <label>Crossfade<select id="xfade"><option value="0">Off (lossless)</option><option value="0.25">0.25 s</option><option value="0.5">0.5 s</option><option value="1">1 s</option></select></label>
+    <button id="exportBtn" class="light">Join &amp; export</button>
+  </div>
+  <div class="track" id="track"></div>
+</section>
+
+<dialog id="seqDlg" aria-labelledby="seqTitle"><form method="dialog" id="seqForm">
+  <h2 id="seqTitle">Long video</h2>
+  <p class="hint">Each shot renders as its own segment, one after another, so a 12 GB card only ever holds one clip.
+  <b>Continue</b> carries the end of the previous segment (motion and sound) into the next; <b>Cut</b> starts fresh.
+  Uses the current mode, references, size and models. First / last frame mode runs as Text.</p>
+  <div id="shotRows"></div>
+  <div class="row wrap"><button type="button" class="ghost small" id="shotAdd">+ Shot</button><div class="grow"></div>
+    <label class="check"><input type="checkbox" id="seqAssemble" checked> Join into one film when done</label>
+    <span class="hint" id="seqTotal"></span></div>
+  <div class="row end"><button value="cancel" class="ghost">Close</button><button type="button" class="primary" id="seqStart">Start</button></div>
+</form></dialog>
+<dialog id="dlg"><form method="dialog"><div id="dlgBody"></div><div class="row end"><button class="ghost">Close</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

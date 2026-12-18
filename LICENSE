@@ -1,0 +1,53 @@
+CH.MLab License — Non-Commercial, Korea-Excluded
+(adapted from the terms of Creative Commons Attribution-NonCommercial 4.0 International)
+
+Copyright (c) 2026 이채문 (Lee Chaemun, CHML-real)
+
+This license follows the structure of CC BY-NC 4.0 and adds the restriction in
+Section 3. Because of that added restriction it is NOT a Creative Commons license
+and is not endorsed by Creative Commons. The full CC BY-NC 4.0 legal code is at
+https://creativecommons.org/licenses/by-nc/4.0/legalcode and applies here except
+where this document differs.
+
+1. Grant (non-commercial).
+   Subject to Sections 2 and 3, you may use, copy, modify, share and adapt this
+   software, its documentation and its user interface (the "Software") for
+   NonCommercial purposes only.
+
+   "NonCommercial" means not primarily intended for or directed towards
+   commercial advantage or monetary compensation. Selling the Software, offering
+   it or anything built on it as a paid product or service, using it to deliver
+   paid client work, or bundling it with a commercial product is commercial use.
+
+2. Attribution.
+   When you share the Software or an adaptation of it you must keep this notice,
+   credit "CH.MLab by 이채문 (CHML-real)", link to
+   https://github.com/CHML-real/CH.MLab, state whether you changed it, and share
+   it under this same License.
+
+3. Restriction — Republic of Korea.
+   No rights are granted to nationals of the Republic of Korea, or to persons or
+   entities located in the Republic of Korea. They may not use, copy, modify or
+   distribute the Software, in whole or in part, for any purpose.
+
+4. Author exception.
+   Sections 1 to 3 do not limit the author, 이채문 (Lee Chaemun), who keeps all
+   rights to the Software without restriction.
+
+5. Commercial licenses.
+   Commercial use requires a separate written license from the author. Contact
+   the author through https://github.com/CHML-real.
+
+6. Third-party material.
+   Files under reference_workflows/ are by sepiablue-ai and remain under their MIT
+   License (reference_workflows/LICENSE-sepiablue-MIT.txt). Model weights used
+   with the Software (MiniMax H3, LoRAs) are not included and are governed by
+   their own licenses, which may restrict where and how they can be used.
+
+7. No warranty; limitation of liability.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+   ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+   WITH THE SOFTWARE OR ITS USE.
