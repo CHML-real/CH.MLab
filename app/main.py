@@ -16,7 +16,8 @@ from .comfy import Comfy, ComfyError
 from .config import CFG, ROOT, tool_ok
 from .jobs import MEDIA, THUMBS, Runner, import_file
 
-app = FastAPI(title="CH.MLab")
+VERSION = (Path(__file__).resolve().parent.parent / "VERSION").read_text().strip()
+app = FastAPI(title="CH.MLab", version=VERSION)
 comfy = Comfy(CFG["comfy_url"])
 runner = Runner(comfy)
 TMP = Path(CFG["data_dir"]) / "tmp"
@@ -36,7 +37,7 @@ def _gb(x):
 # ------------------------------------------------------------------ status
 @app.get("/api/status")
 def status():
-    out = {"product": "CH.MLab", "comfy_url": CFG["comfy_url"], "comfy": False, "demo": bool(CFG.get("demo")),
+    out = {"product": "CH.MLab", "version": VERSION, "comfy_url": CFG["comfy_url"], "comfy": False, "demo": bool(CFG.get("demo")),
            "ffmpeg": tool_ok(CFG["ffmpeg"]) and tool_ok(CFG["ffprobe"])}
     try:
         s = comfy.system_stats()
