@@ -69,7 +69,9 @@ LAST_GRAPH = {}
 
 @app.get("/system_stats")
 def system_stats():
-    return {"system": {"os": "posix", "ram_total": 16 * 1024**3, "ram_free": 9 * 1024**3, "comfyui_version": "0.45.0"},
+    ram = 64 if PRETTY else 16  # demo pretends a well-equipped 12 GB box; tests keep the 16 GB warning path
+    return {"system": {"os": "posix", "ram_total": ram * 1024**3, "ram_free": (ram - 7) * 1024**3, "comfyui_version": "0.45.0",
+                       "pytorch_version": "2.9.1+cu130"},
             "devices": [{"name": "cuda:0 NVIDIA GeForce RTX 3060 : cudaMallocAsync", "vram_total": 12 * 1024**3,
                          "vram_free": 11 * 1024**3}]}
 
@@ -86,8 +88,12 @@ async def upload(image: UploadFile = File(...), type: str = Form("input"), overw
     return {"name": image.filename, "subfolder": "", "type": "input"}
 
 
+PRETTY = False
+DELAY = 1.5
+
+
 def _render(pid, graph):
-    time.sleep(1.5)
+    time.sleep(DELAY)
     save = next(n for n in graph.values() if n["class_type"] == "SaveVideo")
     cond = next(n for n in graph.values() if n["class_type"] in ("MiniMaxH3ImageToVideo", "MiniMaxH3ReferenceToVideo"))
     frames = cond["inputs"]["length"]
@@ -97,7 +103,14 @@ def _render(pid, graph):
     prefix = save["inputs"]["filename_prefix"]
     sub, name = str(Path(prefix).parent), Path(prefix).name + "_00001_.mp4"
     (OUTPUT / sub).mkdir(parents=True, exist_ok=True)
-    args = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=s={w}x{h}:r=24"]
+    src = f"testsrc2=s={w}x{h}:r=24"
+    if PRETTY:
+        import random as _r
+        pal = _r.Random(pid).sample(["0x1d2b53", "0x7e2553", "0xff8a3d", "0x2ec4b6", "0x5b8cff", "0xf2b94b",
+                                     "0x0e3b43", "0xc0392b", "0x8e44ad", "0x16a085"], 4)
+        src = (f"gradients=s={w}x{h}:r=24:speed=0.015:c0={pal[0]}:c1={pal[1]}:c2={pal[2]}:c3={pal[3]}:"
+               f"nb_colors=4:seed={_r.Random(pid).randint(1, 9999)}")
+    args = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", src]
     if has_audio:
         args += ["-f", "lavfi", "-i", f"sine=f=440:d={sec}", "-c:a", "aac"]
     args += ["-frames:v", str(frames), "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(OUTPUT / sub / name)]
@@ -172,5 +185,12 @@ def last_graph():
 
 
 if __name__ == "__main__":
+    import argparse
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8188, log_level="warning")
+    ap = argparse.ArgumentParser(description="Fake ComfyUI for tests and the no-GPU demo")
+    ap.add_argument("--port", type=int, default=8188)
+    ap.add_argument("--demo", action="store_true", help="colourful clips and a short render delay")
+    a = ap.parse_args()
+    if a.demo:
+        PRETTY, DELAY = True, 4.0
+    uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")

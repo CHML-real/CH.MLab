@@ -23,6 +23,8 @@ DEFAULTS = {
     "port": 7860,
     # Seconds between /history checks while a job runs
     "poll_interval": 1.0,
+    # true = demo mode (fake ComfyUI, no GPU); the UI shows a DEMO badge
+    "demo": False,
     # Default model files (taken from sepiablue-ai 12GB workflows)
     "defaults": {
         "unet_fl2va": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",

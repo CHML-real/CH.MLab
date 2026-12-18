@@ -36,7 +36,7 @@ def _gb(x):
 # ------------------------------------------------------------------ status
 @app.get("/api/status")
 def status():
-    out = {"product": "CH.MLab", "comfy_url": CFG["comfy_url"], "comfy": False,
+    out = {"product": "CH.MLab", "comfy_url": CFG["comfy_url"], "comfy": False, "demo": bool(CFG.get("demo")),
            "ffmpeg": tool_ok(CFG["ffmpeg"]) and tool_ok(CFG["ffprobe"])}
     try:
         s = comfy.system_stats()

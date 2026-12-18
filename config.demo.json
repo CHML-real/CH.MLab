@@ -1,0 +1,7 @@
+{
+  "comfy_url": "http://127.0.0.1:8189",
+  "data_dir": "data_demo",
+  "port": 7860,
+  "poll_interval": 0.5,
+  "demo": true
+}

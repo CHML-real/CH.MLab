@@ -37,7 +37,7 @@ async function loadStatus() {
   try { S.status = await api("/api/status"); } catch { S.status = { comfy: false }; }
   const st = S.status, dot = $("#statusPill .dot");
   dot.className = "dot " + (st.comfy ? (st.queue ? "busy" : "ok") : "bad");
-  $("#statusText").textContent = st.comfy
+  $("#statusText").textContent = st.demo ? "DEMO · no GPU · clips are placeholders" : st.comfy
     ? `${(st.gpu?.name || "GPU").replace(/^cuda:\d+\s*/, "").split(" : ")[0]} · ${st.gpu?.vram_total ?? "?"} GB · RAM ${st.ram?.total ?? "?"} GB · ${st.queue ? "Queue " + st.queue : "Ready"}`
     : "ComfyUI offline";
   const f = st.features || {};

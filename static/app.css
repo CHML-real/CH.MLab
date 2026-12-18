@@ -139,3 +139,4 @@ dialog pre{white-space:pre-wrap;font-size:12px;color:var(--soft)}
 .seq .err{color:var(--bad);font-size:12px}
 .steps{display:flex;gap:3px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.done{background:var(--accent)}.steps i.now{background:var(--warn)}
 .joinBox[hidden]{display:none}
+[hidden]{display:none !important}

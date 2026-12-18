@@ -1,14 +1,53 @@
 # CH.MLab
 
+**Make MiniMax H3 videos on your own 12 GB GPU — in a simple studio, not a node graph.**
+
 > Non-commercial use only · commercial licenses available · see [LICENSE](LICENSE)
+> 한국어 설치 가이드: **[docs/SETUP_KO.md](docs/SETUP_KO.md)**
 
-A simple studio UI for **MiniMax H3** video generation on a local GPU. CH.MLab sits in front of
-ComfyUI: you work in a Seedance-style screen (library, @references, history, timeline), and
-CH.MLab sends ComfyUI the low-VRAM H3 graph from
+![CH.MLab — library, preview, composer with @references, history](docs/images/main.png)
+<sub>Demo mode screenshot: clips are colour placeholders because no GPU is attached.</sub>
+
+CH.MLab is a local web app that sits in front of ComfyUI. You pick images, clips and sounds from a
+library, write a prompt with `@Image1`-style references, and generate. Every result lands in the
+history and the library, where one click continues it, uses it as a reference or puts it on the
+timeline. Nothing about ComfyUI nodes is shown to the user.
+
+| | |
+|---|---|
+| **Image / text / reference → video with sound** | MiniMax H3 through ComfyUI's own nodes, tuned for 12 GB cards |
+| **Seamless continue, lead-in, bridge** | the next clip carries the previous clip's last 1.6 s of motion *and* sound |
+| **Long video** | write shots, CH.MLab renders them one at a time and joins them into one film |
+| **Timeline** | reorder, bridge gaps, join & export, with a smooth / visible-change report per join |
+| **ffmpeg tools** | last frame, frame at playhead, reframe 16:9 ↔ 9:16, trim — no GPU needed |
+| **Demo mode** | the full UI with no GPU and no models, for showing the product |
+
+<table><tr>
+<td><img src="docs/images/continue.png" alt="Seamless continue in the composer"><br><sub>Continue a clip: motion and sound carry over</sub></td>
+<td><img src="docs/images/long-video.png" alt="Long video planner"><br><sub>Long video: shots with Continue / Cut joins</sub></td>
+</tr><tr>
+<td><img src="docs/images/timeline.png" alt="Timeline with bridge buttons"><br><sub>Timeline: ⟷ bridges, amber = visible change after export</sub></td>
+<td><img src="docs/images/advanced.png" alt="Advanced settings"><br><sub>Advanced: models, text encoder, VAEs, LoRAs, sampling, low-VRAM</sub></td>
+</tr></table>
+
+## Quick start
+
+**See it first (no GPU):** run `run_demo.bat` (Windows) or `./run_demo.sh`, open http://127.0.0.1:7860.
+
+**Use it for real:**
+
+1. ComfyUI ≥ 0.45 (12 GB card: start it with `comfyui_12gb_launch.bat`)
+2. Models (≈42 GB for image-to-video, ≈65 GB with reference mode):
+   `pip install huggingface_hub` then
+   `python tools/download_models.py --comfy "<your ComfyUI folder>" --profile i2v-12gb`
+3. ffmpeg on PATH
+4. `run.bat` (or `./run.sh`) → http://127.0.0.1:7860
+
+Step-by-step (Korean), including which model / text encoder / VAE / LoRA to choose and why:
+**[docs/SETUP_KO.md](docs/SETUP_KO.md)**
+
+Generation uses the low-VRAM H3 graph from
 [sepiablue-ai/minimax_h3_workflows](https://github.com/sepiablue-ai/minimax_h3_workflows) (MIT).
-
-Frame extraction, joining clips, trimming and reframing run on **ffmpeg only**: they don't
-touch ComfyUI or the GPU.
 
 ## What you need
 
@@ -16,28 +55,33 @@ touch ComfyUI or the GPU.
 |---|---|
 | ComfyUI | 0.45.0 or newer, with core `MiniMaxH3AddGuide` for seamless joins (checked against ComfyUI master, Dec 2026) |
 | GPU | 12 GB VRAM or more (RTX 3060 12 GB works, slowly) |
-| RAM | 32 GB+ strongly advised. H3 weights are ~40 GB and spill into RAM. With 16 GB set a large page file / swap. |
+| RAM | 32 GB+ strongly advised (64 GB ideal). H3 files are ~42 GB and 12 GB cards keep much of the model in RAM. With 16 GB set a 64 GB+ page file on SSD. |
 | Python | 3.10+ (separate from ComfyUI's embedded Python is fine) |
 | ffmpeg | on PATH, or set the full path in `config.json` |
 
-### Model files (from Hugging Face `Comfy-Org/MiniMax-H3` and `lightx2v/Minimax-h3-Turbo`)
+### Model files
 
-| ComfyUI folder | File |
-|---|---|
-| `models/diffusion_models` | `minimax_h3_fl2va_pruned_int8_convrot.safetensors` (first/last frame, text) |
-| `models/diffusion_models` | `minimax_h3_ref2va_pruned_int8_convrot.safetensors` (references) |
-| `models/text_encoders` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` |
-| `models/vae` | `minimax_h3_video_vae_int8_convrot.safetensors` (or `_fp16`), `minimax_h3_audio_vae_fp32.safetensors` |
-| `models/loras/minimax-h3` | `minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors`, `minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors` |
+All from Hugging Face [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3).
+`tools/download_models.py` puts them in the right folders.
 
-Smaller or other builds (w6a8, fp8, bf16, FastH3…) also work: pick them under **Advanced → Models**.
-CH.MLab lists whatever H3 files your ComfyUI has.
+| `ComfyUI/models/…` | File | Size | Needed for |
+|---|---|---|---|
+| `diffusion_models/` | `minimax_h3_fl2va_pruned_int8_convrot.safetensors` | 20.97 GB | image / text / first-last frame |
+| `text_encoders/` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | 15.69 GB | everything |
+| `vae/` | `minimax_h3_video_vae_int8_convrot.safetensors` | 2.81 GB | everything |
+| `vae/` | `minimax_h3_audio_vae_fp32.safetensors` | 0.61 GB | everything |
+| `loras/` | `minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors` | 1.96 GB | 4-step generation |
+| `diffusion_models/` | `minimax_h3_ref2va_pruned_int8_convrot.safetensors` | 20.97 GB | reference mode |
+| `loras/` | `minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors` | 1.96 GB | reference mode, 4 steps |
+
+Other builds (w6a8 16 GB, fp8, bf16, int8 text encoder, fp16 VAE, 8-step and newer lightx2v LoRAs) also
+work: pick them under **Advanced → Models**. The Korean guide explains when to choose which.
 
 ## Start
 
 1. Start ComfyUI. On a 12 GB card copy `comfyui_12gb_launch.bat` into your ComfyUI portable folder and run it
-   (Linux: `comfyui_12gb_launch.sh` from the ComfyUI folder). Otherwise start it as usual (portable: `run_nvidia_gpu.bat`). Useful flags from the sepiablue notes:
-   `--disable-pinned-memory` (low RAM), `--use-sage-attention` (if installed).
+   (Linux: `comfyui_12gb_launch.sh` from the ComfyUI folder). Remove `--use-sage-attention` from it if
+   SageAttention isn't installed. Otherwise start ComfyUI as usual (portable: `run_nvidia_gpu.bat`).
    If ComfyUI runs on another PC, start it with `--listen` and set `comfy_url` in `config.json`.
 2. Start CH.MLab:
    - Windows: double-click `run.bat`
@@ -128,6 +172,9 @@ app/media.py     ffmpeg: frame-exact windows/trim, last frame, stitch, crossfade
 app/store.py     SQLite library (data/chmlab.db)
 app/sizing.py    sizes, frame grid, presets, hardware advice
 static/          UI (plain HTML/CSS/JS, no build step)
+tools/download_models.py   downloads the H3 files into ComfyUI/models (profiles: i2v-12gb, full-12gb, i2v-small)
+docs/SETUP_KO.md           Korean setup guide;  docs/images/  screenshots
+run_demo.bat / .sh         demo mode (fake ComfyUI in tests/mock_comfy.py --demo, data in data_demo/)
 reference_workflows/  the sepiablue API workflows CH.MLab reproduces (MIT)
 tests/           graph test, fake ComfyUI, end-to-end test
 ```
