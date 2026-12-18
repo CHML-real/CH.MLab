@@ -1,6 +1,6 @@
 :root{--bg:#0E0F12;--panel:#121318;--card:#16181D;--card2:#1C1F26;--line:#262931;--line2:#33384A;--text:#E8E9EC;--muted:#9BA1AD;--soft:#B5BAC4;--accent:#5B8CFF;--accent2:#8FB0FF;--ok:#3DD68C;--bad:#FF7A6B;--warn:#F2B94B}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo","Yu Gothic UI","Hiragino Sans","Microsoft YaHei","PingFang SC","Noto Sans CJK KR",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 h2{margin:0;font-size:14px;font-weight:600}
@@ -140,3 +140,5 @@ dialog pre{white-space:pre-wrap;font-size:12px;color:var(--soft)}
 .steps{display:flex;gap:3px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.done{background:var(--accent)}.steps i.now{background:var(--warn)}
 .joinBox[hidden]{display:none}
 [hidden]{display:none !important}
+
+.lang{height:34px;border-radius:8px}

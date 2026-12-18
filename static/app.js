@@ -6,6 +6,7 @@ const base = (p) => String(p || "").split(/[\\/]/).pop();
 const mediaUrl = (a) => "/media/" + encodeURIComponent(base(a.path));
 const thumbUrl = (a) => (a.thumb ? "/thumbs/" + encodeURIComponent(a.thumb) : "");
 const fmtS = (s) => (s ? `${(+s).toFixed(1)}s` : "");
+const t = (s) => (window.CHM_I18N ? window.CHM_I18N.t(s) : s);
 
 async function api(path, opts = {}) {
   const o = { ...opts };
@@ -92,7 +93,7 @@ function renderAssets() {
         ${a.kind === "image" ? `<button data-q="first" title="Use as first frame">First</button><button data-q="last" title="Use as last frame">Last</button>` : ""}
         ${a.kind === "video" ? `<button data-q="cont" title="Continue from last frame">Cont.</button>` : ""}
       </div>
-      <div class="nm" title="${esc(a.name)}">${esc(a.name)}</div>
+      <div class="nm" translate="no" title="${esc(a.name)}">${esc(a.name)}</div>
     </div>`).join("");
 }
 function assetById(id) { return S.assets.find((a) => a.id === id) || S.timeline.find((a) => a.id === id); }
@@ -124,7 +125,7 @@ async function select(id) {
   // lineage
   const full = await api("/api/assets/" + id);
   const lin = full.lineage || { ancestors: [], children: [] };
-  const chip = (x) => `<button data-open="${x.id}">${esc(x.name.split(" — ")[0])}</button>`;
+  const chip = (x) => `<button data-open="${x.id}" translate="no">${esc(x.name.split(" — ")[0])}</button>`;
   $("#pLineage").innerHTML = (lin.ancestors.length ? "From " + lin.ancestors.map(chip).join(" → ") + " → this" : "")
     + (lin.children.length ? `<span style="margin-left:8px">Made from this:</span> ${lin.children.map(chip).join("")}` : "");
 }
@@ -148,7 +149,7 @@ $("#pActions").addEventListener("click", async (e) => {
   if (act === "reuse") reuse(a.meta.params);
   if (act === "subject") { await api(`/api/assets/${a.id}`, { method: "PATCH", body: { is_subject: !a.is_subject } }); await loadAssets(); select(a.id); }
   if (act === "del") {
-    if (!confirm(`Delete “${a.name}” from the library? The file is removed too.`)) return;
+    if (!confirm(t(`Delete “${a.name}” from the library? The file is removed too.`))) return;
     await guard(() => api(`/api/assets/${a.id}`, { method: "DELETE" }));
     S.selected = null; $("#stage").innerHTML = `<div class="empty">Select a clip or image</div>`; $("#previewBar").hidden = true;
     await Promise.all([loadAssets(), loadTimeline()]);
@@ -185,7 +186,7 @@ function renderRefs() {
   const box = $("#refsBox");
   if (!S.refs.length) { box.innerHTML = `<span class="placeholder">Add references from the Library (+ Ref), or drag cards here. Images keep identity, videos give motion, audio gives sound.</span>`; return; }
   const roles = { image: ["subject", "product", "style", "scene"], video: ["motion", "camera", "continue"], audio: ["sound"] };
-  box.innerHTML = S.refs.map((r, i) => `<span class="chip">${r.thumb ? `<img src="${r.thumb}" alt="">` : ""}<b>${r.tag}</b><span>${esc(r.name)}</span>
+  box.innerHTML = S.refs.map((r, i) => `<span class="chip">${r.thumb ? `<img src="${r.thumb}" alt="">` : ""}<b translate="no">${r.tag}</b><span translate="no">${esc(r.name)}</span>
     <select data-i="${i}" aria-label="Role of ${r.tag}">${roles[r.kind].map((x) => `<option ${x === r.role ? "selected" : ""}>${x}</option>`).join("")}</select>
     <button data-rm="${i}" aria-label="Remove ${r.tag}">×</button></span>`).join("");
 }
@@ -203,7 +204,7 @@ function renderSlots() {
   $$(".slot").forEach((el) => {
     const a = S[el.dataset.slot];
     const label = el.dataset.slot === "first_frame" ? "First frame" : "Last frame <i>(optional)</i>";
-    el.innerHTML = a ? `<img src="${thumbUrl(a) || mediaUrl(a)}" alt=""><span>${label}<em>${esc(a.name)}</em>${S.parent && el.dataset.slot === "first_frame" ? `<em>Continuing a clip · will join the timeline after it</em>` : ""}</span><button class="ghost small" data-clear="${el.dataset.slot}">Clear</button>`
+    el.innerHTML = a ? `<img src="${thumbUrl(a) || mediaUrl(a)}" alt=""><span>${label}<em translate="no">${esc(a.name)}</em>${S.parent && el.dataset.slot === "first_frame" ? `<em>Continuing a clip · will join the timeline after it</em>` : ""}</span><button class="ghost small" data-clear="${el.dataset.slot}">Clear</button>`
       : `<span>${label}<em>${el.dataset.slot === "first_frame" ? "Drop an image, or use Continue on a clip" : "Drop an image"}</em></span>`;
   });
 }
@@ -242,17 +243,18 @@ function clearJoin() { S.join = null; renderJoin(); fillLengths(); }
 function renderJoin() {
   const el = $("#joinBox"), j = S.join;
   if (!j) { el.hidden = true; el.innerHTML = ""; return; }
-  const nm = (a) => esc(a.name.split(" — ")[0]);
-  const kind = j.start && j.end ? "Bridge" : j.start ? "Seamless continue" : "Lead-in";
-  const what = j.start && j.end ? `from the end of <b>${nm(j.start)}</b> to the start of <b>${nm(j.end)}</b>`
-    : j.start ? `from the end of <b>${nm(j.start)}</b> — its last 1.6 s of motion and sound are carried over`
-    : `into the start of <b>${nm(j.end)}</b>`;
+  const I = window.CHM_I18N, L = I ? I.join[I.lang] : null, nm = (a) => esc(a.name.split(" — ")[0]);
+  const kindEn = j.start && j.end ? "Bridge" : j.start ? "Seamless continue" : "Lead-in";
+  const kind = I ? I.joinKind(kindEn) : kindEn;
+  const J = L || { bridge: (a, b) => `from the end of <b>${a}</b> to the start of <b>${b}</b>`, cont: (a) => `from the end of <b>${a}</b> — its last 1.6 s of motion and sound are carried over`, lead: (b) => `into the start of <b>${b}</b>`, after: "The new clip goes right after it on the timeline.", before: "The new clip goes right before it on the timeline." };
+  const what = j.start && j.end ? J.bridge(nm(j.start), nm(j.end)) : j.start ? J.cont(nm(j.start)) : J.lead(nm(j.end));
   el.hidden = false;
-  el.innerHTML = `${(j.start || j.end).thumb ? `<img src="${thumbUrl(j.start || j.end)}" alt="">` : ""}<div><b>${kind}</b><span>${what}. The new clip goes ${j.start ? "right after it" : "right before it"} on the timeline.</span></div>
+  el.innerHTML = `${(j.start || j.end).thumb ? `<img src="${thumbUrl(j.start || j.end)}" alt="">` : ""}<div translate="no"><b>${kind}</b><span>${what}${J.sep || ". "}${j.start ? J.after : J.before}</span></div>
     ${j.start && !j.end ? `<button class="ghost small" id="joinFrame">Use last frame only</button>` : ""}<button class="ghost small" id="joinClear">Cancel</button>`;
   $("#joinClear").onclick = clearJoin;
   if ($("#joinFrame")) $("#joinFrame").onclick = () => { const id = j.start.id; clearJoin(); continueFrom(id, "frame"); };
 }
+window.addEventListener("chm:lang", () => { renderJoin(); updateFast(); });
 function reuse(params) {
   if (!params) return;
   setMode(params.mode || "ref");
@@ -477,13 +479,13 @@ function renderJobs() {
     if (j.status === "done" && j.result?.asset) {
       const a = { id: j.result.asset, thumb: `${j.id}.jpg` };
       const tags = [(j.info?.pins || []).length ? (j.info.pins.length > 1 ? "bridge" : p.pin_start ? "seamless" : "lead-in") : "", p.segment ? `segment ${p.segment}` : "", j.result?.check && !j.result.check.verified ? "not verified" : ""].filter(Boolean).join(" · ");
-      return `<div class="job"><img src="${thumbUrl(a)}" alt="" data-open="${a.id}"><div class="body"><span class="t">${title}</span><span class="hint">${size} · seed ${p.seed ?? "?"}${tags ? " · " + tags : ""}</span>
+      return `<div class="job"><img src="${thumbUrl(a)}" alt="" data-open="${a.id}"><div class="body"><span class="t" translate="no">${title}</span><span class="hint">${size} · seed ${p.seed ?? "?"}${tags ? " · " + tags : ""}</span>
         <div class="acts"><button class="go small" data-j="cont" data-id="${a.id}">Continue</button><button class="small" data-j="ref" data-id="${a.id}">Use as ref</button><button class="small" data-j="tl" data-id="${a.id}">+ Timeline</button></div></div></div>`;
     }
-    if (j.status === "failed" || j.status === "cancelled") return `<div class="job failed"><div class="body"><b>${j.status === "failed" ? "Failed" : "Cancelled"}</b><span class="t">${title}</span>${j.error ? `<span class="err">${esc(j.error)}</span>` : ""}<div class="acts"><button class="small" data-j="retry" data-jid="${j.id}">Load settings</button></div></div></div>`;
+    if (j.status === "failed" || j.status === "cancelled") return `<div class="job failed"><div class="body"><b>${j.status === "failed" ? "Failed" : "Cancelled"}</b><span class="t" translate="no">${title}</span>${j.error ? `<span class="err">${esc(j.error)}</span>` : ""}<div class="acts"><button class="small" data-j="retry" data-jid="${j.id}">Load settings</button></div></div></div>`;
     const pct = Math.round((j.progress || 0) * 100);
     return `<div class="job"><div class="body"><div class="row between"><b>${j.status === "queued" ? "Queued" : "Generating…"}</b><span class="hint">${pct}%</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div><span class="hint">${esc(j.step || "")}</span><span class="t">${title}</span><span class="hint">${size}</span>
+      <div class="bar"><i style="width:${pct}%"></i></div><span class="hint">${esc(j.step || "")}</span><span class="t" translate="no">${title}</span><span class="hint">${size}</span>
       <div class="acts"><button class="small" data-j="cancel" data-jid="${j.id}">Cancel</button></div></div></div>`;
   }).join("");
 }
@@ -511,7 +513,7 @@ function renderTimeline() {
     const sm = seam(i);
     const between = i < S.timeline.length - 1 && a.kind === "video" && S.timeline[i + 1].kind === "video"
       ? `<button class="bridge ${sm ? (sm.label === "smooth" ? "ok" : "warn") : ""}" data-t="b" data-i="${i}" title="${sm ? "Last export: " + sm.label + ". " : ""}Generate a bridge between these clips" aria-label="Bridge clip ${i + 1} and ${i + 2}">⟷</button>` : "";
-    return `<div class="clip" style="width:${w}px" data-open="${a.id}" title="${esc(a.name)}">${a.thumb ? `<img src="${thumbUrl(a)}" alt="">` : ""}<span class="lbl">${esc(a.name.split(" — ")[0])}</span><span class="dur">${fmtS(a.meta?.duration)}</span>
+    return `<div class="clip" style="width:${w}px" data-open="${a.id}" title="${esc(a.name)}">${a.thumb ? `<img src="${thumbUrl(a)}" alt="">` : ""}<span class="lbl" translate="no">${esc(a.name.split(" — ")[0])}</span><span class="dur">${fmtS(a.meta?.duration)}</span>
       <span class="ctl"><button data-t="l" data-i="${i}" aria-label="Move left">←</button><button data-t="r" data-i="${i}" aria-label="Move right">→</button><button data-t="x" data-i="${i}" aria-label="Remove from timeline">✕</button></span></div>${between}`;
   }).join("") + `<button class="add" id="contLast" ${S.timeline.length ? "" : "disabled"}>+ Continue last clip</button>`;
 }
@@ -601,7 +603,7 @@ $("#kindFilter").addEventListener("click", (e) => { const b = e.target.closest("
 let qT; $("#search").addEventListener("input", (e) => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim(); loadAssets(); }, 250); });
 $("#allProjects").addEventListener("change", (e) => { S.allProjects = e.target.checked; loadAssets(); });
 $("#project").addEventListener("change", async (e) => { S.project = e.target.value; localStorage.setItem("chm.project", S.project); S.refs = []; S.join = null; renderRefs(); renderJoin(); await Promise.all([loadAssets(), loadTimeline(), pollJobs(), loadSequences()]); });
-$("#newProject").addEventListener("click", async () => { const name = prompt("Project name"); if (!name) return; const r = await api("/api/projects", { method: "POST", body: { name } }); S.project = r.id; localStorage.setItem("chm.project", S.project); await loadProjects(); await Promise.all([loadAssets(), loadTimeline(), pollJobs()]); });
+$("#newProject").addEventListener("click", async () => { const name = prompt(t("Project name")); if (!name) return; const r = await api("/api/projects", { method: "POST", body: { name } }); S.project = r.id; localStorage.setItem("chm.project", S.project); await loadProjects(); await Promise.all([loadAssets(), loadTimeline(), pollJobs()]); });
 $("#statusPill").addEventListener("click", showStatus);
 
 (async function init() {

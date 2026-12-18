@@ -6,7 +6,7 @@
 > 한국어 설치 가이드: **[docs/SETUP_KO.md](docs/SETUP_KO.md)**
 
 ![CH.MLab — library, preview, composer with @references, history](docs/images/main.png)
-<sub>Demo mode screenshot: clips are colour placeholders because no GPU is attached.</sub>
+<sub>Demo mode screenshot: clips are colour placeholders because no GPU is attached. The UI also comes in 한국어 · 日本語 · 简体中文 ([Korean screenshot](docs/images/main-ko.png)).</sub>
 
 CH.MLab is a local web app that sits in front of ComfyUI. You pick images, clips and sounds from a
 library, write a prompt with `@Image1`-style references, and generate. Every result lands in the
@@ -20,6 +20,7 @@ timeline. Nothing about ComfyUI nodes is shown to the user.
 | **Long video** | write shots, CH.MLab renders them one at a time and joins them into one film |
 | **Timeline** | reorder, bridge gaps, join & export, with a smooth / visible-change report per join |
 | **ffmpeg tools** | last frame, frame at playhead, reframe 16:9 ↔ 9:16, trim — no GPU needed |
+| **Languages** | UI in English, 한국어, 日本語, 简体中文 — pick it in the header; the choice is remembered |
 | **Demo mode** | the full UI with no GPU and no models, for showing the product |
 
 <table><tr>
